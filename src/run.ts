@@ -10,6 +10,7 @@ import type { ModelPort, Turn } from './record.ts';
 import { replay, type Miss, type Mismatch, type Mode, type ReplayOptions } from './replay.ts';
 import type { Tape } from './tape.ts';
 import { addUsage, NO_USAGE, type Prices, type Usage } from './usage.ts';
+import { excerpt } from './canonical.ts';
 
 export interface Variant { turn?: Turn; model?: ModelPort; onMiss?: ReplayOptions['onMiss']; note?: string }
 
@@ -98,6 +99,11 @@ const viewOf = (t: Tape): TurnView => ({
 
 const plural = (n: number, one: string, many = one + 's'): string => n + ' ' + (n === 1 ? one : many);
 
+/* what a report keeps of a miss and a mismatch: the place and a stretch around it, never a whole prompt or a whole tool input */
+const briefInput = (v: unknown): unknown => { const s = JSON.stringify(v ?? null); return s.length > 400 ? s.slice(0, 400) + '…' : v; };
+const briefMiss = (m: Miss): Miss => ({ ...m, input: briefInput(m.input), nearest: m.nearest ? { input: briefInput(m.nearest.input), difference: m.nearest.difference ? excerpt(m.nearest.difference) : null } : null });
+const briefMismatch = (m: Mismatch | null): Mismatch | null => (m && m.difference ? { ...m, difference: excerpt(m.difference) } : m);
+
 /** the verdict for one case, with its sentence. Checks decide first; the judge only where no check does */
 export function decide(c: Pick<CaseReport, 'checks' | 'before' | 'runs' | 'judge'>, mode: Mode): { verdict: Verdict; why: string } {
   const n = c.runs.length;
@@ -162,7 +168,7 @@ export async function runEvals(cfg: Config, o: RunOptions): Promise<Report> {
       if (rp.tape.usd !== null) { spent += rp.tape.usd; priced += rp.tape.usd; pricedRuns++; }
       const v = viewOf(rp.tape);
       const finished = !rp.left && !rp.mismatch && !rp.tape.error;
-      base.runs.push({ ...v, diff: finished ? lineDiff(before.text, v.text) : [], parts: pathsPart(before.path, v.path), left: rp.left, misses: rp.misses, mismatch: rp.mismatch });
+      base.runs.push({ ...v, diff: finished ? lineDiff(before.text, v.text) : [], parts: pathsPart(before.path, v.path), left: rp.left ? briefMiss(rp.left) : null, misses: rp.misses.map(briefMiss), mismatch: briefMismatch(rp.mismatch) });
       after.push(finished ? await Promise.all(checks.map(c => runCheck(c, rp.tape))) : null);
       if (finished && !firstDone) firstDone = rp.tape;
     }

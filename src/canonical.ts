@@ -33,6 +33,28 @@ export function pretty(v: unknown): string {
 export interface Difference { path: string; before: unknown; after: unknown }
 
 /**
+ * A difference cut down to what a person needs to see: two long strings (a system prompt of a hundred thousand characters with one
+ * sentence changed) become the stretch around the first character that differs, and the path says which character that is. Anything
+ * else long is cut to its start. A report carries these, never the whole values.
+ */
+export function excerpt(d: Difference, max = 320): Difference {
+  if (typeof d.before === 'string' && typeof d.after === 'string') {
+    if (d.before.length <= max && d.after.length <= max) return d;
+    let p = 0;
+    const n = Math.min(d.before.length, d.after.length);
+    while (p < n && d.before[p] === d.after[p]) p++;
+    const from = Math.max(0, p - 60);
+    const cut = (s: string): string => (from > 0 ? '…' : '') + s.slice(from, from + max) + (s.length > from + max ? '…' : '');
+    return { path: d.path + ' (character ' + (p + 1) + ')', before: cut(d.before), after: cut(d.after) };
+  }
+  const short = (v: unknown): unknown => {
+    const s = typeof v === 'string' ? v : JSON.stringify(v ?? null);
+    return s.length > max ? s.slice(0, max) + '…' : v;
+  };
+  return { path: d.path, before: short(d.before), after: short(d.after) };
+}
+
+/**
  * The first place two values differ, as a path a person can find ("messages[2].content"), or null when they are the same request.
  * This is what turns "the digest changed" into "the system prompt changed".
  */

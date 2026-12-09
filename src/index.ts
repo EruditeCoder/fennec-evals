@@ -1,4 +1,4 @@
-export { canonical, digest, firstDifference, pretty, type Difference } from './canonical.ts';
+export { canonical, digest, excerpt, firstDifference, pretty, type Difference } from './canonical.ts';
 export { TAPE_VERSION, findSecrets, loadTape, loadTapes, redact, saveTape, SecretInTape, steps, tapeFileName, tapeProblems, toolDigest, type ModelCall, type Tape, type ToolCall } from './tape.ts';
 export { record, recorder, type ModelPort, type Ports, type Recorder, type RecordOptions, type ToolPort, type Turn } from './record.ts';
 export { replay, type Miss, type Mismatch, type Mode, type Replay, type ReplayOptions } from './replay.ts';

@@ -38,6 +38,7 @@
   function tokens(n) { return n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(n); }
   function secs(ms) { return ms >= 1000 ? (ms / 1000).toFixed(1) + ' s' : ms + ' ms'; }
   function when(iso) { var d = new Date(iso); return isNaN(d) ? iso : d.toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); }
+  function shown(v) { return typeof v === 'string' ? v : JSON.stringify(v); }
   function shortId(id) { return id.length > 28 ? id.slice(0, 8) + '…' + id.slice(-6) : id; }
 
   /* ---- the head ---- */
@@ -124,7 +125,7 @@
   }
 
   function pathList(title, steps, parts) {
-    var col = add(el('div'), el('h3', null, title));
+    var col = add(el('div'), title ? el('h3', null, title) : null);
     if (!steps.length) return add(col, el('div', 'none', 'No tool was called.'));
     var ol = el('ol');
     steps.forEach(function (s, i) {
@@ -170,13 +171,13 @@
       if (r.mismatch) {
         var m = r.mismatch, band = el('div', 'band');
         add(band, el('div', null, 'Model call ' + (m.call + 1) + (m.label ? ' (' + m.label + ')' : '') + (m.difference ? ' differs from the recording at' : ' is not in the recording.')));
-        if (m.difference) add(band, el('div', 'mono', m.difference.path), el('div', 'mono quiet', 'recorded: ' + JSON.stringify(m.difference.before)), el('div', 'mono quiet', 'now: ' + JSON.stringify(m.difference.after)));
+        if (m.difference) add(band, el('div', 'mono', m.difference.path), el('div', 'mono quiet', 'recorded: ' + shown(m.difference.before)), el('div', 'mono quiet', 'now: ' + shown(m.difference.after)));
         body.appendChild(band);
       }
       if (r.left) {
         var lb = el('div', 'band');
-        add(lb, el('div', null, 'The turn stopped at a call the recording has no answer for:'), el('div', 'mono', r.left.name + ' ' + JSON.stringify(r.left.input)));
-        if (r.left.nearest && r.left.nearest.difference) add(lb, el('div', 'mono quiet', 'the recording asked ' + JSON.stringify(r.left.nearest.difference.before) + ' at ' + r.left.nearest.difference.path));
+        add(lb, el('div', null, 'The turn stopped at a call the recording has no answer for:'), el('div', 'mono', r.left.name + ' ' + shown(r.left.input)));
+        if (r.left.nearest && r.left.nearest.difference) add(lb, el('div', 'mono quiet', 'the recording asked ' + shown(r.left.nearest.difference.before) + ' at ' + r.left.nearest.difference.path));
         body.appendChild(lb);
       }
       if (r.error) add(body, add(el('div', 'band'), el('div', null, 'The turn failed:'), el('div', 'mono', r.error)));
@@ -186,14 +187,18 @@
         add(t, add(el('div', 'r head'), el('span', null, 'Check'), el('span', null, 'Recording'), el('span', null, 'Now'), el('span')));
         c.checks.forEach(function (k) {
           var now = el('span', 'st');
-          if (k.of === 0) now.textContent = 'no run finished';
+          if (k.of === 0) now.textContent = 'not run';
           else add(now, passMark(k.passed === k.of), el('span', null, k.of > 1 ? k.passed + ' of ' + k.of + ' pass' : k.passed ? 'passes' : 'fails'));
           add(t, add(el('div', 'r'), el('span', null, k.name), add(el('span', 'st'), passMark(k.before), el('span', null, k.before ? 'passes' : 'fails')), now, k.notes.length ? el('span', 'note', k.notes.join(' · ')) : null));
         });
         body.appendChild(t);
       }
       if (c.judge && which === 0) add(body, el('h2', null, 'Judge'), el('p', 'lead', (c.judge.winner === 'tie' ? 'A tie. ' : c.judge.winner === 'after' ? 'Preferred the new answer. ' : 'Preferred the recording. ') + (c.judge.why || '')));
-      if (c.before.path.length || r.path.length) {
+      var stopped = !!(r.mismatch || r.error);
+      if (stopped && c.before.path.length) {
+        add(body, el('h2', null, 'Tool calls of the recording'));
+        add(body, add(el('div', 'paths one'), pathList('', c.before.path, -1)));
+      } else if (!stopped && (c.before.path.length || r.path.length)) {
         add(body, el('h2', null, r.parts < 0 ? 'Tool calls, the same in both' : 'Tool calls, parting at step ' + (r.parts + 1)));
         add(body, add(el('div', 'paths'), pathList('Recording', c.before.path, r.parts), pathList('Now', r.path, r.parts)));
       }
@@ -205,7 +210,7 @@
         add(body, el('h2', null, 'Output of the recording'));
         add(body, diffBox(c.before.text.split('\n').map(function (s) { return { t: ' ', s: s }; })));
       }
-      add(body, el('h2', null, 'Figures'), numbers(c, r));
+      if (!stopped) add(body, el('h2', null, 'Figures'), numbers(c, r));
     }
     draw();
     return add(d, body);

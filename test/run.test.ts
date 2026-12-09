@@ -73,6 +73,17 @@ test('exact mode: an unchanged agent is the same at no cost; a changed one is a 
   assert.equal(failed(off), true);
 });
 
+test('a mismatch deep in a long prompt is reported as the stretch around it, and the report does not carry the prompt twice', async () => {
+  const long = 'rule. '.repeat(20_000);
+  const prompted = (system: string): Turn<{ q: string }, string> => async (input, { model }) => (await model({ model: 'm', system, q: input.q })).text;
+  const { tape } = await record(prompted(long + 'Be brief.'), { q: 'q' }, { model: answers(() => 'ok'), tool: async () => null }, { agent: 'a', id: 'long' });
+  const r = await runEvals({ turn: prompted(long + 'Be thorough.') }, { tapes: [tape], mode: 'exact' });
+  const d = r.cases[0]!.runs[0]!.mismatch!.difference!;
+  assert.equal(d.path, 'system (character ' + (long.length + 4) + ')');
+  assert.ok(String(d.before).endsWith('Be brief.') && String(d.after).endsWith('Be thorough.'));
+  assert.ok(JSON.stringify(r).length < 5000, 'the report is ' + JSON.stringify(r).length + ' characters');
+});
+
 test('variants: a named one replaces the turn, and an unknown name is refused with the names there are', async () => {
   const recorded = await tapes(['q'], () => 'yes please');
   const rude: Turn<{ q: string }, string> = async () => 'no';

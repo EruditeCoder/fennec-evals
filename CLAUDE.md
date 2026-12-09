@@ -27,6 +27,7 @@ parameter properties). `npm run build` writes `dist/` for the published package.
   key-shaped strings at run time so no file here looks like a leak.
 - **Every check can fail.** A new behaviour gets a test, and a line in `scripts/mutations.mjs` that breaks it and expects the tests
   to go red. Run `node scripts/mutations.mjs` after changing `src/`.
+- **A cap holds inside a turn too.** `--max-usd` gates each tape before it starts and each model call within it.
 - **Copy:** plain sentences, sentence case, no em dash. A verdict is a shape first and a colour second. Nothing on the report page
   animates on its own, and nothing casts a shadow.
 - **This repository is written to be public.** No secrets, no absolute home paths, no names of private projects or people; examples

@@ -14,6 +14,7 @@ const MUTATIONS = [
   { name: 'a stopped replay goes on calling the model', file: 'src/replay.ts', from: "  const model: ModelPort = async (request, label) => {\n    if (left || mismatch) throw new Stop('the replay has stopped');", to: '  const model: ModelPort = async (request, label) => {' },
   { name: 'an exact replay accepts a request that is not the recorded one', file: 'src/replay.ts', from: 'if (!was || was.digest !== digest(copy(request))) {', to: 'if (!was) {' },
   { name: 'the spend cap is not kept', file: 'src/run.ts', from: 'if (cap !== null && spent + reserved + guess * repeat > cap) {', to: 'if (false) {' },
+  { name: 'the spend cap does not hold inside a turn', file: 'src/run.ts', from: "if (paid >= cap) { hit(); throw new Error('The spend cap of $' + cap.toFixed(2) + ' was reached.'); }", to: '' },
   { name: 'a check that now passes only some of the time is not counted as worse', file: 'src/run.ts', from: "const worse = c.checks.filter(k => k.change === 'broke' || (k.change === 'flaky' && k.before));", to: "const worse = c.checks.filter(k => k.change === 'broke');" },
   { name: 'a tape carrying a credential is saved', file: 'src/tape.ts', from: '  if (!o.allowSecrets) {', to: '  if (false) {' },
   { name: 'a request is recorded by reference, so later edits rewrite it', file: 'src/record.ts', from: 'const c: ModelCall = { seq: seq++, request: copy(request),', to: 'const c: ModelCall = { seq: seq++, request: request,' },

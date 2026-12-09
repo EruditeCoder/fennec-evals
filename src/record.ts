@@ -92,7 +92,8 @@ export function recorder(live: Ports, o: RecordOptions): Recorder {
     ports: { model, tool },
     calls, tools,
     finish(input, output, error) {
-      const usd = calls.every(c => c.usd !== null) ? calls.reduce((n, c) => n + (c.usd ?? 0), 0) : null;
+      /* a call that failed got no reply and has nothing to price: the turn's cost is that of the calls that came back */
+      const usd = calls.every(c => c.usd !== null || c.error !== undefined) ? calls.reduce((n, c) => n + (c.usd ?? 0), 0) : null;
       const t: Tape = { v: TAPE_VERSION, id: o.id ?? randomUUID(), agent: o.agent, at: new Date(started).toISOString(), ms: now() - started, input: copy(input), output: copy(output), calls, tools, usd };
       if (o.kind) t.kind = o.kind;
       if (error !== undefined) t.error = words(error);

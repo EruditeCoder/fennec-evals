@@ -18,7 +18,7 @@ runs side by side.
 - **The same checks run on both**, so you see what a change fixed and what it broke.
 - **The outputs are diffed** and the tool calls are set side by side, with the step where they part.
 - **A model answers differently each time**, so each tape can be replayed several times and every figure says how many passed.
-- **A spend cap is kept**, and what it left out is named.
+- **A spend cap is kept**, between turns and inside one, and what it left out is named.
 - **One HTML file** holds the report. It opens from disk and reads on a phone.
 
 No service, no account, no runtime dependencies. Your tapes stay on your machine.
@@ -213,7 +213,7 @@ write from them: a list of model calls, a list of tool calls, an input and an ou
 ```sh
 npm test                    # the tests
 npm run typecheck
-node scripts/mutations.mjs  # puts nine real bugs into a copy of the code, one at a time, and expects the tests to catch each
+node scripts/mutations.mjs  # puts ten real bugs into a copy of the code, one at a time, and expects the tests to catch each
 ```
 
 ## Related

@@ -58,7 +58,7 @@ export interface Tape {
   error?: string;
   calls: ModelCall[];
   tools: ToolCall[];
-  /** dollars for the whole turn; null when a call had no price */
+  /** dollars for the calls of the turn that got a reply; null when one of those had no price */
   usd: number | null;
   meta?: Record<string, unknown>;
 }

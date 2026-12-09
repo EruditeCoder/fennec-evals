@@ -62,6 +62,17 @@ test('the spend cap: a tape whose replay would cross it is not run, the report s
   await assert.rejects(runEvals({ turn, model: answers(() => '') }, { tapes: recorded, maxUsd: 1 }), /needs prices/);
 });
 
+test('the spend cap holds inside a turn: a replay that runs on past its recording is refused its next call, and the run says so', async () => {
+  const recorded = await tapes(['q'], () => 'yes please');
+  let calls = 0;
+  /* now the agent keeps asking the model, and swallows the refusal: a runaway that ends in its own words */
+  const runaway: Turn<{ q: string }, string> = async (input, { model }) => { try { for (;;) await model({ model: 'm', q: input.q }); } catch { return 'I stopped'; } };
+  const r = await runEvals({ turn: runaway, model: async req => { calls++; return answers(() => 'more')(req); }, prices: PRICES }, { tapes: recorded, maxUsd: 3 });
+  assert.equal(calls, 3);
+  assert.equal(r.totals.spent, 3);
+  assert.deepEqual([r.cases[0]!.verdict, r.cases[0]!.runs[0]!.error], ['error', 'Stopped by the spend cap of $3.00 before it finished.']);
+});
+
 test('exact mode: an unchanged agent is the same at no cost; a changed one is a mismatch and fails the run', async () => {
   const recorded = await tapes(['q'], () => 'yes please');
   const same = await runEvals({ turn, checks: [polite] }, { tapes: recorded, mode: 'exact' });

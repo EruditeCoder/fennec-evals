@@ -9,7 +9,7 @@ import type { Judge, JudgeResult } from './judge.ts';
 import type { ModelPort, Turn } from './record.ts';
 import { replay, type Miss, type Mismatch, type Mode, type ReplayOptions } from './replay.ts';
 import type { Tape } from './tape.ts';
-import { addUsage, NO_USAGE, type Prices, type Usage } from './usage.ts';
+import { addUsage, costOf, NO_USAGE, readModel, readUsage, type Prices, type Usage } from './usage.ts';
 import { excerpt } from './canonical.ts';
 
 export interface Variant { turn?: Turn; model?: ModelPort; onMiss?: ReplayOptions['onMiss']; note?: string }
@@ -145,6 +145,16 @@ export async function runEvals(cfg: Config, o: RunOptions): Promise<Report> {
   const checks = cfg.checks ?? [], now = o.now ?? Date.now;
 
   let spent = 0, reserved = 0, priced = 0, pricedRuns = 0, done = 0;
+  /* the cap inside a turn: dollars paid so far, counted call by call as replies come back. A replay that runs longer than its
+     recording (an agent that keeps reading) is refused its next model call once the cap is reached, so no turn can run past it by
+     more than the calls already in flight */
+  let paid = 0;
+  const capped = (hit: () => void): typeof model => (!model || cap === null || mode !== 'live' ? model : async (request, label) => {
+    if (paid >= cap) { hit(); throw new Error('The spend cap of $' + cap.toFixed(2) + ' was reached.'); }
+    const reply = await model(request, label);
+    paid += costOf(readModel(request, reply), cfg.usageOf ? cfg.usageOf(reply, request) : readUsage(reply), cfg.prices) ?? 0;
+    return reply;
+  });
   const cases: CaseReport[] = new Array(o.tapes.length);
 
   const one = async (rec: Tape, i: number): Promise<void> => {
@@ -163,7 +173,10 @@ export async function runEvals(cfg: Config, o: RunOptions): Promise<Report> {
     const after: Array<Array<{ pass: boolean; note?: string }> | null> = [];
     let firstDone: Tape | null = null;
     for (let r = 0; r < repeat; r++) {
-      const rp = await replay(rec, turn, { mode, model, onMiss, prices: cfg.prices, usageOf: cfg.usageOf, now });
+      let atCap = false;
+      const rp = await replay(rec, turn, { mode, model: capped(() => { atCap = true; }), onMiss, prices: cfg.prices, usageOf: cfg.usageOf, now });
+      /* said on the run whatever the agent did with the refusal (an agent may catch it and end in its own words) */
+      if (atCap) rp.tape.error = 'Stopped by the spend cap of $' + cap!.toFixed(2) + ' before it finished.';
       reserved -= guess;
       if (rp.tape.usd !== null) { spent += rp.tape.usd; priced += rp.tape.usd; pricedRuns++; }
       const v = viewOf(rp.tape);

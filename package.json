@@ -1,0 +1,48 @@
+{
+  "name": "fennec-evals",
+  "version": "0.1.0",
+  "description": "Replay an AI agent's recorded turns against a changed prompt, tool or model, and see what got better and what got worse.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "bin": {
+    "fennec-evals": "dist/cli.js"
+  },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "SECURITY.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "prepare": "node scripts/build.mjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "node --test 'test/*.test.ts'",
+    "mutations": "node scripts/mutations.mjs",
+    "example": "node examples/support-desk/run.ts"
+  },
+  "keywords": [
+    "ai",
+    "agents",
+    "evals",
+    "llm",
+    "replay",
+    "regression",
+    "testing"
+  ],
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "typescript": "7.0.2"
+  }
+}

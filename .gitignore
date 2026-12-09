@@ -1,0 +1,19 @@
+node_modules/
+dist/
+# Local agent state: settings, locks and scheduled tasks are per machine
+.claude/
+# Secrets and environment files never belong here
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+# Tapes and reports hold whatever an agent saw (prompts, customer data): never committed.
+# The example writes its own made-up ones under examples/, and those stay out too.
+tapes/
+runs/
+*.tape.json
+*.tape.json.gz
+.DS_Store
+# Local tools and scratch data, never committed
+local/

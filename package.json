@@ -3,6 +3,15 @@
   "version": "0.1.0",
   "description": "Replay an AI agent's recorded turns against a changed prompt, tool or model, and see what got better and what got worse.",
   "license": "MIT",
+  "author": "The fennec-evals contributors",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/EruditeCoder/fennec-evals.git"
+  },
+  "homepage": "https://github.com/EruditeCoder/fennec-evals#readme",
+  "bugs": {
+    "url": "https://github.com/EruditeCoder/fennec-evals/issues"
+  },
   "type": "module",
   "engines": {
     "node": ">=24"
@@ -16,20 +25,31 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
-    }
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "files": [
     "dist",
+    "schema",
     "README.md",
     "SECURITY.md",
-    "LICENSE"
+    "LICENSE",
+    "skills",
+    "llms.txt",
+    "AGENTS.md",
+    "CHANGELOG.md"
   ],
   "scripts": {
     "build": "node scripts/build.mjs",
     "prepare": "node scripts/build.mjs",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "node --test 'test/*.test.ts'",
+    "pretest": "node scripts/node-check.mjs",
+    "test": "node --test \"test/*.test.ts\"",
     "mutations": "node scripts/mutations.mjs",
+    "preexample": "node scripts/node-check.mjs",
     "example": "node examples/support-desk/run.ts"
   },
   "keywords": [

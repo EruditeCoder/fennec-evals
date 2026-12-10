@@ -1,12 +1,17 @@
-import { test } from 'node:test';
+import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   canonical, digest, firstDifference, findSecrets, loadTapes, record, redact, replay, saveTape, SecretInTape, tapeFileName, tapeProblems,
   readUsage, costOf, type ModelPort, type Ports, type Tape, type ToolPort, type Turn,
 } from '../src/index.ts';
+
+/* a folder of its own for a test, removed when this file's tests end */
+const temps: string[] = [];
+const temp = (): string => { const d = mkdtempSync(join(tmpdir(), 'fennec-evals-')); temps.push(d); return d; };
+after(() => { for (const d of temps) rmSync(d, { recursive: true, force: true }); });
 
 /* a tiny agent: asks the model, runs the tools it names, returns the last text. The model here is a script */
 interface Step { tool?: [string, unknown]; say?: string }
@@ -163,7 +168,7 @@ test('a live replay without a model is refused before anything runs', async () =
 });
 
 test('tapes: saved and loaded whole, gzip included; a broken tape is refused with its reason', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'fennec-evals-'));
+  const dir = temp();
   const tape = await taped();
   saveTape(tape, join(dir, tapeFileName(tape)));
   saveTape({ ...tape, id: 'case-2', at: '2020-01-01T00:00:00.000Z' }, join(dir, 'older', 'case-2.tape.json.gz'));
@@ -182,10 +187,23 @@ test('tapes: one carrying a credential shape is not saved, the report names the 
   const { tape } = await record(turn, null, { model: async () => ({}), tool: world }, { agent: 'a' });
   const places = findSecrets(tape);
   assert.deepEqual(places, ['calls[0].request.headers.note: an API key (sk- prefix)']);
-  const dir = mkdtempSync(join(tmpdir(), 'fennec-evals-'));
+  const dir = temp();
   assert.throws(() => saveTape(tape, join(dir, 'x.tape.json')), (e: unknown) => e instanceof SecretInTape && !e.message.includes(key));
   const clean = redact(tape, s => s.replace(key, '[masked]'));
   assert.deepEqual([findSecrets(clean), tapeProblems(clean)], [[], []]);
   saveTape(clean, join(dir, 'x.tape.json'));
   assert.deepEqual(findSecrets({ text: 'a skeleton key and a task-list are not credentials' }), []);
+});
+
+test('the credential scan knows GitHub fine-grained tokens, Stripe-style secret and restricted keys, and Google API keys', () => {
+  /* built at run time from pieces, so no key-shaped text sits in this file */
+  const run = (s: string, n: number): string => s.repeat(n);
+  const shapes: Array<[string, string]> = [
+    [['github', 'pat', run('A1b2', 6) + '_' + run('c3D4', 15)].join('_'), 'a GitHub fine-grained token'],
+    ...['live', 'test'].flatMap(env => ['sk', 'rk'].map(p => [[p, env, run('Ab12', 6)].join('_'), 'a Stripe-style secret key'] as [string, string])),
+    ['AI' + 'za' + run('Sy-_0', 7), 'a Google API key'],
+  ];
+  for (const [value, label] of shapes) assert.deepEqual(findSecrets({ note: 'here: ' + value }), ['note: ' + label], label + ' was not found in ' + value.slice(0, 6));
+  /* near misses: too short, or a word that only starts the same way */
+  for (const near of [['github', 'pat', 'short'].join('_'), ['sk', 'live', 'short'].join('_'), ['sk', 'prod', run('Ab12', 6)].join('_'), 'AI' + 'za' + 'short']) assert.deepEqual(findSecrets({ note: near }), [], near);
 });

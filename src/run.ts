@@ -81,12 +81,16 @@ export interface Report {
   cases: CaseReport[];
 }
 
+/** how many tapes replay at once when nothing says otherwise: the cases are independent, the model is the slow part */
+export const DEFAULT_CONCURRENCY = 4;
+
 export interface RunOptions {
   tapes: Tape[];
   mode?: Mode;
   variant?: string;
   repeat?: number;
   maxUsd?: number;
+  /** how many tapes replay at once (default: DEFAULT_CONCURRENCY) */
   concurrency?: number;
   now?: () => number;
   onCase?: (c: CaseReport, done: number, of: number) => void;
@@ -204,7 +208,7 @@ export async function runEvals(cfg: Config, o: RunOptions): Promise<Report> {
 
   /* a small pool: the cases are independent, the model is the slow part */
   let next = 0;
-  const workers = Array.from({ length: Math.max(1, Math.min(o.concurrency ?? 4, o.tapes.length)) }, async () => {
+  const workers = Array.from({ length: Math.max(1, Math.min(o.concurrency ?? DEFAULT_CONCURRENCY, o.tapes.length)) }, async () => {
     while (next < o.tapes.length) { const i = next++; await one(o.tapes[i]!, i); }
   });
   await Promise.all(workers);

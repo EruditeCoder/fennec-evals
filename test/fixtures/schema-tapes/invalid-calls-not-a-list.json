@@ -1,0 +1,31 @@
+{
+  "v": 1,
+  "id": "weather-1",
+  "agent": "weather-desk",
+  "kind": "question",
+  "at": "2026-01-02T03:04:05.000Z",
+  "ms": 12,
+  "input": {
+    "question": "Will it rain in Springfield today?"
+  },
+  "output": "No rain is expected in Springfield today.",
+  "calls": {},
+  "tools": [
+    {
+      "seq": 1,
+      "name": "forecast",
+      "input": {
+        "city": "Springfield"
+      },
+      "digest": "032a8c35d4fae26b0649c6a23229aeded2b957bda880c5c6d5a89c7ea04e3f17",
+      "result": {
+        "rain": false
+      },
+      "ms": 2
+    }
+  ],
+  "usd": 0.00036,
+  "meta": {
+    "mustMention": "rain"
+  }
+}

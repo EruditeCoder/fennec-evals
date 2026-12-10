@@ -65,10 +65,7 @@ export interface Tape {
 
 export const toolDigest = (name: string, input: unknown): string => digest([name, input ?? null]);
 
-/** every model and tool call of a tape in the order it started */
-export function steps(t: Tape): Array<{ kind: 'model'; call: ModelCall } | { kind: 'tool'; call: ToolCall }> {
-  return [...t.calls.map(call => ({ kind: 'model' as const, call })), ...t.tools.map(call => ({ kind: 'tool' as const, call }))].sort((a, b) => a.call.seq - b.call.seq);
-}
+const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 
 /** why a value is not a usable tape; empty when it is one */
 export function tapeProblems(t: unknown): string[] {
@@ -82,19 +79,28 @@ export function tapeProblems(t: unknown): string[] {
   if (!Array.isArray(o.calls)) out.push('calls is not a list');
   if (!Array.isArray(o.tools)) out.push('tools is not a list');
   if (out.length) return out;
+  /* each entry is read only once it is known to be an object, and its seq only once it is known to be a whole number (the schema
+     does not require a seq, so an absent one is no problem) */
   const seen = new Set<number>();
-  for (const c of o.calls!) {
-    if (seen.has(c.seq)) out.push('seq ' + c.seq + ' is used twice');
-    seen.add(c.seq);
+  const seqOk = (c: Record<string, unknown>, where: string): boolean => {
+    if (c.seq === undefined) return true;
+    if (!Number.isInteger(c.seq) || (c.seq as number) < 0) { out.push(where + ': seq is not a whole number'); return false; }
+    if (seen.has(c.seq as number)) out.push('seq ' + c.seq + ' is used twice');
+    seen.add(c.seq as number);
+    return true;
+  };
+  o.calls!.forEach((c: unknown, i) => {
+    if (!isRecord(c)) { out.push('calls[' + i + '] is not an object'); return; }
+    if (!seqOk(c, 'calls[' + i + ']')) return;
     if (c.digest !== digest(c.request)) out.push('model call ' + c.seq + ': the digest is not the digest of its request');
     if (c.reply == null && !c.error) out.push('model call ' + c.seq + ': no reply and no error');
-  }
-  for (const c of o.tools!) {
-    if (seen.has(c.seq)) out.push('seq ' + c.seq + ' is used twice');
-    seen.add(c.seq);
+  });
+  o.tools!.forEach((c: unknown, i) => {
+    if (!isRecord(c)) { out.push('tools[' + i + '] is not an object'); return; }
+    if (!seqOk(c, 'tools[' + i + ']')) return;
     if (typeof c.name !== 'string' || !c.name) out.push('tool call ' + c.seq + ': no name');
     else if (c.digest !== toolDigest(c.name, c.input)) out.push('tool call ' + c.seq + ' (' + c.name + '): the digest is not the digest of its name and input');
-  }
+  });
   return out;
 }
 
@@ -106,6 +112,9 @@ const SECRET_SHAPES: Array<[string, RegExp]> = [
   ['a JSON web token', /\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/],
   ['a private key block', /-----BEGIN [A-Z ]*PRIVATE KEY-----/],
   ['a GitHub token', /\bgh[pousr]_[A-Za-z0-9]{30,}/],
+  ['a GitHub fine-grained token', /\bgithub_pat_[A-Za-z0-9_]{40,}/],
+  ['a Stripe-style secret key', /\b[rs]k_(?:live|test)_[A-Za-z0-9]{16,}/],
+  ['a Google API key', /\bAIza[A-Za-z0-9_-]{35}/],
   ['an AWS access key id', /\bAKIA[0-9A-Z]{16}\b/],
   ['a Slack token', /\bxox[abprs]-[A-Za-z0-9-]{10,}/],
 ];

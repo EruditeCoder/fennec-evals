@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig, type Tape } from '../../src/index.ts';
 import { BASELINE_PROMPT, CANDIDATE_PROMPT, scriptedModel, supportTurn, tools } from './agent.ts';
 
@@ -7,7 +8,7 @@ export default defineConfig({
   /* the agent as it is now: the prompt with the new rule */
   turn: supportTurn(CANDIDATE_PROMPT),
   model: scriptedModel,
-  tapes: new URL('./tapes', import.meta.url).pathname,
+  tapes: fileURLToPath(new URL('./tapes', import.meta.url)),
   /* The new rule makes the agent look up orders it never looked up in the recordings. The tapes have no answer for those calls,
      so they go to the shop's own tools, which only read. Without this line the replay stops there and says so. */
   onMiss: tools,

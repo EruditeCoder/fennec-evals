@@ -1,0 +1,104 @@
+{
+  "v": 1,
+  "id": "weather-1",
+  "agent": "weather-desk",
+  "kind": "question",
+  "at": "2026-01-02T03:04:05.000Z",
+  "ms": 12,
+  "input": {
+    "question": "Will it rain in Springfield today?"
+  },
+  "output": "No rain is expected in Springfield today.",
+  "calls": [
+    {
+      "seq": 0,
+      "request": {
+        "model": "scripted-1",
+        "system": "You answer questions about the weather.",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Will it rain in Springfield today?"
+          }
+        ]
+      },
+      "digest": "5c2e9aa3cb74c2893948e9457f6ca14f82298522700c6749525b3658135834f5",
+      "reply": {
+        "model": "scripted-1",
+        "tool": [
+          "forecast",
+          {
+            "city": "Springfield"
+          }
+        ],
+        "usage": {
+          "input_tokens": 20,
+          "output_tokens": 5
+        }
+      },
+      "model": "scripted-1",
+      "usage": {
+        "input": 20,
+        "output": 5,
+        "cacheRead": 0,
+        "cacheWrite": 0
+      },
+      "usd": 0.000135,
+      "ms": 3
+    },
+    {
+      "seq": 2,
+      "label": "answer",
+      "request": {
+        "model": "scripted-1",
+        "system": "You answer questions about the weather.",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Will it rain in Springfield today?"
+          },
+          {
+            "role": "tool",
+            "content": "{\"rain\":false}"
+          }
+        ]
+      },
+      "digest": "51f4960ad13e2af14ff6cdb3aa6eaae4ff78a532a29fa7fc675a91c27462825e",
+      "reply": {
+        "model": "scripted-1",
+        "text": "No rain is expected in Springfield today.",
+        "usage": {
+          "input_tokens": 30,
+          "output_tokens": 9
+        }
+      },
+      "model": "scripted-1",
+      "usage": {
+        "input": 30,
+        "output": 9,
+        "cacheRead": 0,
+        "cacheWrite": 0
+      },
+      "usd": 0.000225,
+      "ms": 4
+    }
+  ],
+  "tools": [
+    {
+      "seq": 0,
+      "name": "forecast",
+      "input": {
+        "city": "Springfield"
+      },
+      "digest": "032a8c35d4fae26b0649c6a23229aeded2b957bda880c5c6d5a89c7ea04e3f17",
+      "result": {
+        "rain": false
+      },
+      "ms": 2
+    }
+  ],
+  "usd": 0.00036,
+  "meta": {
+    "mustMention": "rain"
+  }
+}

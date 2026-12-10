@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/EruditeCoder/fennec-evals/main/schema/tape.v1.schema.json",
+  "title": "fennec-evals tape, version 1",
+  "description": "One turn of an agent, recorded: what it was given, every model call it made (request and reply), every tool call it made (input and result), and what it returned. A tape file is this object as JSON, gzipped when its name ends in .gz. A tape holds whatever the agent saw: treat a folder of tapes as you treat a database dump. The fields listed as required are exactly the ones fennec-evals refuses a tape without (tapeProblems in src/tape.ts); the recorder always writes the others too. Beyond what a schema can say, a usable tape also has: no seq used twice across calls and tools, each model call's digest equal to the digest of its request, and each tool call's digest equal to the digest of [name, input].",
+  "type": "object",
+  "required": ["v", "id", "agent", "at", "calls", "tools"],
+  "properties": {
+    "v": { "const": 1, "description": "The tape format version. This schema describes version 1." },
+    "id": { "type": "string", "minLength": 1, "description": "The tape's name, unique within a folder of tapes. Reports and the --only and --case flags refer to a case by it." },
+    "agent": { "type": "string", "minLength": 1, "description": "Which agent this is a turn of." },
+    "kind": { "type": "string", "description": "The sort of turn (for example \"daily\" or \"reply\"), when the agent has more than one." },
+    "at": { "type": "string", "format": "date-time", "description": "When the turn started, ISO 8601." },
+    "ms": { "type": "number", "minimum": 0, "description": "How long the turn took, in milliseconds." },
+    "input": { "description": "What the turn was given, as JSON. A replay gives the turn this input again." },
+    "output": { "description": "What the turn returned, as JSON. Checks and the line diff read it." },
+    "error": { "type": "string", "description": "Set when the turn threw: the error's message." },
+    "calls": { "type": "array", "items": { "$ref": "#/$defs/modelCall" }, "description": "Every model call of the turn, in the order they started." },
+    "tools": { "type": "array", "items": { "$ref": "#/$defs/toolCall" }, "description": "Every tool call of the turn, in the order they started." },
+    "usd": { "type": ["number", "null"], "description": "Dollars for the model calls of the turn that got a reply; null when one of those had no price." },
+    "meta": { "type": "object", "description": "Anything the recorder was asked to keep with the tape (for example what a check should look for)." }
+  },
+  "$defs": {
+    "modelCall": {
+      "type": "object",
+      "description": "One model call: the request body sent to the provider and the reply body it gave.",
+      "required": ["request", "digest"],
+      "anyOf": [
+        { "required": ["reply"], "properties": { "reply": { "not": { "type": "null" } } } },
+        { "required": ["error"] }
+      ],
+      "properties": {
+        "seq": { "type": "integer", "minimum": 0, "description": "The order this step started within the turn, shared with tool calls. No two steps of a tape share one." },
+        "label": { "type": "string", "description": "A name the agent gave this call (for example \"planner\"), when it makes more than one kind." },
+        "request": { "description": "The request body, as JSON." },
+        "digest": { "type": "string", "pattern": "^[0-9a-f]{64}$", "description": "sha256, in hex, of the canonical JSON of request (object keys sorted, no whitespace). How an exact replay knows a request is the recorded one." },
+        "reply": { "description": "The reply body, as JSON; null when the call failed." },
+        "error": { "type": "string", "description": "Set when the call threw: the error's message." },
+        "model": { "type": ["string", "null"], "description": "The model id read from the request or the reply; null when neither names one." },
+        "usage": {
+          "description": "Tokens for this call; null when the reply carries none that could be read.",
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "required": ["input", "output", "cacheRead", "cacheWrite"],
+              "properties": {
+                "input": { "type": "number", "description": "Prompt tokens not read from a cache." },
+                "output": { "type": "number", "description": "Tokens written by the model." },
+                "cacheRead": { "type": "number", "description": "Prompt tokens read from a cache." },
+                "cacheWrite": { "type": "number", "description": "Prompt tokens written to a cache." }
+              }
+            }
+          ]
+        },
+        "usd": { "type": ["number", "null"], "description": "Dollars for this call; null when no price was given for its model." },
+        "ms": { "type": "number", "minimum": 0, "description": "How long the call took, in milliseconds." }
+      }
+    },
+    "toolCall": {
+      "type": "object",
+      "description": "One tool call: the tool's name, its input and its result.",
+      "required": ["name", "input", "digest"],
+      "properties": {
+        "seq": { "type": "integer", "minimum": 0, "description": "The order this step started within the turn, shared with model calls." },
+        "name": { "type": "string", "minLength": 1, "description": "The tool's name." },
+        "input": { "description": "The tool's input, as JSON." },
+        "digest": { "type": "string", "pattern": "^[0-9a-f]{64}$", "description": "sha256, in hex, of the canonical JSON of [name, input]. How a replay finds the recorded result for a call." },
+        "result": { "description": "What the tool returned, as JSON." },
+        "error": { "type": "string", "description": "Set when the tool threw: the error's message." },
+        "ms": { "type": "number", "minimum": 0, "description": "How long the call took, in milliseconds." },
+        "served": { "enum": ["tape", "nearest", "fallback"], "description": "On a replayed tape only: where the result came from. \"tape\" is the recording; anything else is said in the report." }
+      }
+    }
+  }
+}

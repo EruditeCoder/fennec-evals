@@ -1,0 +1,43 @@
+# fennec-evals
+
+> Replay an AI agent's recorded turns against a changed prompt, tool or model, and see what got better and what got worse. A
+> TypeScript library and command for Node 24 or later, with no runtime dependencies. It records each turn as a tape (the input,
+> every model call, every tool call and its result, the output), replays the turn with the model called for real and every tool
+> answered from the tape, runs the same checks on both, and writes one HTML report plus report.json.
+
+What it is not: it does not watch production traffic, host anything or call any service itself. It never runs a real tool during a
+replay. It does not carry state from one turn to the next (that is fennec-simulations).
+
+## Start here
+
+- [README](https://github.com/EruditeCoder/fennec-evals/blob/main/README.md): what it does, install, the four steps, the command line.
+- [AGENTS.md](https://github.com/EruditeCoder/fennec-evals/blob/main/AGENTS.md): instructions for a coding agent using or changing it.
+- [Skill: record-tapes](https://github.com/EruditeCoder/fennec-evals/blob/main/skills/record-tapes/SKILL.md): wire an agent, record, check, replay, report.
+
+## Wiring
+
+- A turn is `(input, { model, tool }) => output`. `model` takes a provider's request body and returns its reply body; `tool` takes a
+  name and an input. Tokens are read from Anthropic Messages and OpenAI chat completions replies; anything else needs `usageOf`.
+- `record(turn, input, ports, { agent: 'name' })` returns `{ tape, output, threw }`; `saveTape(tape, path)` writes it and refuses credential shapes.
+- `fennec.config.ts` exports `defineConfig({ turn, model, checks, prices, judge, onMiss, variants })`.
+
+## Running
+
+- `fennec-evals run [--exact] [--repeat n] [--max-usd x] [--variant name] [--json]`. Exit 0: nothing worse. 1: something worse. 2:
+  usage error or failure, or nothing was replayed (every tape past the spend cap, or an `--only` that matches none).
+- `fennec-evals show <run> [--case id]` prints a run as text. `fennec-evals check [dir]` checks tapes. `fennec-evals init` starts a project.
+- Each run writes report.html, report.json and report.md, and adds report.md to GITHUB_STEP_SUMMARY when that is set.
+
+## What to tell people
+
+- Tapes and runs hold prompts and customer data: keep them out of git (`init` does this).
+- A blank cost means no `prices` were given, not that a call was free. `--max-usd` needs prices.
+- A live replay is one sample: use `--repeat`.
+- A call the tape has no answer for stops the turn ("left the tape") unless `onMiss` says otherwise.
+- `--exact` is free and is the right first run after any refactor.
+
+## Reference
+
+- [Tape type](https://github.com/EruditeCoder/fennec-evals/blob/main/src/tape.ts) and [tape schema](https://github.com/EruditeCoder/fennec-evals/blob/main/schema/tape.v1.schema.json)
+- [Config and report types](https://github.com/EruditeCoder/fennec-evals/blob/main/src/run.ts)
+- [Security](https://github.com/EruditeCoder/fennec-evals/blob/main/SECURITY.md)

@@ -1,0 +1,45 @@
+name: Bug
+description: Something fennec-evals does that it should not, or does not do that it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Never paste a tape or a report that holds real data. A tape carries whatever your agent saw: prompts, customer data, tool results.
+        Make a small tape with made-up data that shows the problem, or describe it in words.
+  - type: input
+    id: node
+    attributes:
+      label: Node version
+      description: The output of `node --version`.
+      placeholder: v24.0.0
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: fennec-evals version
+      description: The output of `npx fennec-evals --version`.
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: The command
+      description: What you ran, with its flags.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: What you saw, with the output or the error message.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: false

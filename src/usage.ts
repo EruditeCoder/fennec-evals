@@ -9,7 +9,7 @@
 /** tokens for one call. `input` is the part of the prompt that was NOT read from a cache */
 export interface Usage { input: number; output: number; cacheRead: number; cacheWrite: number }
 
-/** dollars per million tokens */
+/** dollars per million tokens. `cacheRead` and `cacheWrite`, when not given, are priced as `input` (see `costOf`) */
 export interface Price { input: number; output: number; cacheRead?: number; cacheWrite?: number }
 /** keyed by model id, or by a prefix of it ("claude-sonnet" prices every model whose id starts with it; the longest match wins) */
 export type Prices = Record<string, Price>;

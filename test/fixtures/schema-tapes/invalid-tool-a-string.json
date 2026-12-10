@@ -1,0 +1,14 @@
+{
+  "v": 1,
+  "id": "empty-turn",
+  "agent": "weather-desk",
+  "at": "2026-01-02T03:04:05.000Z",
+  "ms": 0,
+  "input": null,
+  "output": null,
+  "calls": [],
+  "tools": [
+    "x"
+  ],
+  "usd": null
+}

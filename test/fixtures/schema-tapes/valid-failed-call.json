@@ -1,0 +1,36 @@
+{
+  "v": 1,
+  "id": "weather-2",
+  "agent": "weather-desk",
+  "at": "2026-01-02T03:05:00.000Z",
+  "ms": 5,
+  "input": {
+    "question": "And tomorrow?"
+  },
+  "output": null,
+  "error": "the model is down",
+  "calls": [
+    {
+      "seq": 0,
+      "request": {
+        "model": "scripted-1",
+        "system": "You answer questions about the weather.",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Will it rain in Springfield today?"
+          }
+        ]
+      },
+      "digest": "5c2e9aa3cb74c2893948e9457f6ca14f82298522700c6749525b3658135834f5",
+      "reply": null,
+      "error": "the model is down",
+      "model": null,
+      "usage": null,
+      "usd": null,
+      "ms": 5
+    }
+  ],
+  "tools": [],
+  "usd": null
+}

@@ -2,6 +2,7 @@
 
 Replay your AI agent's recorded turns against a changed prompt, tool or model, and see what got better and what got worse.
 
+[![CI](https://github.com/EruditeCoder/fennec-evals/actions/workflows/ci.yml/badge.svg)](https://github.com/EruditeCoder/fennec-evals/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/fennec-evals)](https://www.npmjs.com/package/fennec-evals)
 ![Node 24 or later](https://img.shields.io/badge/node-%E2%89%A524-informational)
 [![MIT](https://img.shields.io/badge/license-MIT-informational)](LICENSE)
